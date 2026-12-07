@@ -2,6 +2,7 @@ package cortex
 
 import (
     "context"
+    "errors"
     "fmt"
     "strings"
     "testing"
@@ -78,6 +79,102 @@ rules:
             },
         },
     })
+}
+
+// Regression test for https://github.com/inuits/terraform-provider-cortex/issues/18:
+// a rule group deleted outside Terraform must be recreated, not fail with
+// "requested resource not found".
+func TestAccRule_DeletedOutsideTerraform(t *testing.T) {
+    ruleContent := `name: watchdog
+rules:
+- alert: watchdog
+  expr: vector(1)
+  for: 20m`
+    ruleConfig := testRuleConfig("watchdog", ruleContent)
+
+    resource.Test(t, resource.TestCase{
+        ProviderFactories: testAccProviderFactories,
+        PreCheck: func() { testAccPreCheck(t, "default", "watchdog") },
+        Steps: []resource.TestStep{
+            {
+                Config: ruleConfig,
+            },
+            {
+                PreConfig: func() {
+                    cortexClient, err := client.New(client.Config{
+                        Address: "http://127.0.0.1:8080",
+                    })
+                    require.NoError(t, err)
+                    require.NoError(t, cortexClient.DeleteRuleGroup(context.Background(), "default", "watchdog"))
+                },
+                Config:             ruleConfig,
+                PlanOnly:           true,
+                ExpectNonEmptyPlan: true,
+            },
+            {
+                Config: ruleConfig,
+            },
+        },
+    })
+}
+
+// Renaming a rule group must remove the old group from Cortex.
+func TestAccRule_Rename(t *testing.T) {
+    var ruleGroup rwrulefmt.RuleGroup
+
+    oldContent := `name: watchdog
+rules:
+- alert: watchdog
+  expr: vector(1)
+  for: 20m`
+    newContent := `name: watchdog-renamed
+rules:
+- alert: watchdog
+  expr: vector(1)
+  for: 20m`
+
+    resource.Test(t, resource.TestCase{
+        ProviderFactories: testAccProviderFactories,
+        PreCheck: func() {
+            testAccPreCheck(t, "default", "watchdog")
+            testAccPreCheck(t, "default", "watchdog-renamed")
+        },
+        CheckDestroy: func(*terraform.State) error {
+            return testAccCheckRuleGroupGone("default", "watchdog-renamed")
+        },
+        Steps: []resource.TestStep{
+            {
+                Config: testRuleConfig("watchdog", oldContent),
+            },
+            {
+                Config: testRuleConfig("watchdog", newContent),
+                Check: resource.ComposeTestCheckFunc(
+                    resource.TestCheckResourceAttr("cortex_rules.watchdog", "id", "watchdog-renamed/default/"),
+                    testAccCheckRuleGroupExists("cortex_rules.watchdog", &ruleGroup),
+                    func(*terraform.State) error {
+                        return testAccCheckRuleGroupGone("default", "watchdog")
+                    },
+                ),
+            },
+        },
+    })
+}
+
+func testAccCheckRuleGroupGone(namespace, name string) error {
+    cortexClient, err := client.New(client.Config{
+        Address: "http://127.0.0.1:8080",
+    })
+    if err != nil {
+        return err
+    }
+    _, err = cortexClient.GetRuleGroup(context.Background(), namespace, name)
+    if errors.Is(err, client.ErrResourceNotFound) {
+        return nil
+    }
+    if err != nil {
+        return err
+    }
+    return fmt.Errorf("rule group %s/%s still exists in Cortex", namespace, name)
 }
 
 func testRuleConfig(name, content string) string {

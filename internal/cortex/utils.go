@@ -53,7 +53,7 @@ func suppressRuleGroupDiff(_, old, new string, _ *schema.ResourceData) bool {
 	err = yaml.Unmarshal([]byte(new), &newRG)
 	if err != nil {
 		log.Printf("[DEBUG] Error parsing new:\n\t%s\n", err)
-		log.Printf("[DEBUG] New value\n%s\n", old)
+		log.Printf("[DEBUG] New value\n%s\n", new)
 	}
 	err = rules.CompareGroups(oldRG, newRG)
 	if err != nil {

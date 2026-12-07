@@ -51,7 +51,7 @@ func Provider() *schema.Provider {
 				Type:        schema.TypeString,
 				Optional:    true,
 				DefaultFunc: schema.EnvDefaultFunc(EnvCortexTenantId, ""),
-				Description: "Tenant ID, passed as X-Org-ScopeID HTTP header.",
+				Description: "Tenant ID, passed as X-Scope-OrgID HTTP header.",
 			},
 		},
 		ResourcesMap: map[string]*schema.Resource{
