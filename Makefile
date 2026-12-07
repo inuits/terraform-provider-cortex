@@ -1,9 +1,16 @@
 HOSTNAME=registry.terraform.io
-NAMESPACE=inuits
+NAMESPACE=rveznaver
 NAME=cortex
 BINARY=terraform-provider-${NAME}
-VERSION=0.0.4
+VERSION=0.0.7
 OS_ARCH=darwin_amd64
+
+# Release build: strip symbols and debug info, trim paths, inject version/commit (smaller binaries)
+COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+RELEASE_FLAGS=-ldflags "-s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)" -trimpath
+
+# Terraform registry recommended OS/arch: https://developer.hashicorp.com/terraform/registry/providers/os-arch
+RELEASE_PLATFORMS=darwin/amd64 darwin/arm64 linux/386 linux/amd64 linux/arm linux/arm64 windows/386 windows/amd64 freebsd/386 freebsd/amd64
 
 default: install
 
@@ -13,18 +20,11 @@ build:
 
 .PHONY: release
 release:
-	GOOS=darwin GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_darwin_amd64
-	GOOS=freebsd GOARCH=386 go build -o ./bin/${BINARY}_${VERSION}_freebsd_386
-	GOOS=freebsd GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_freebsd_amd64
-	GOOS=freebsd GOARCH=arm go build -o ./bin/${BINARY}_${VERSION}_freebsd_arm
-	GOOS=linux GOARCH=386 go build -o ./bin/${BINARY}_${VERSION}_linux_386
-	GOOS=linux GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_linux_amd64
-	GOOS=linux GOARCH=arm go build -o ./bin/${BINARY}_${VERSION}_linux_arm
-	GOOS=openbsd GOARCH=386 go build -o ./bin/${BINARY}_${VERSION}_openbsd_386
-	GOOS=openbsd GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_openbsd_amd64
-	GOOS=solaris GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_solaris_amd64
-	GOOS=windows GOARCH=386 go build -o ./bin/${BINARY}_${VERSION}_windows_386
-	GOOS=windows GOARCH=amd64 go build -o ./bin/${BINARY}_${VERSION}_windows_amd64
+	@mkdir -p ./bin
+	@for p in $(RELEASE_PLATFORMS); do \
+		os=$${p%/*}; arch=$${p#*/}; echo "Building $$os/$$arch..."; \
+		GOOS=$$os GOARCH=$$arch go build $(RELEASE_FLAGS) -o ./bin/$(BINARY)_$(VERSION)_$${os}_$${arch} .; \
+	done
 
 .PHONY: install
 install: build
@@ -37,7 +37,7 @@ test:
 
 .PHONY: testacc
 testacc:
-	TF_ACC=1 go test ./... -timeout 120m -v
+	TF_ACC=1 go test ./... -timeout 120m -v -count=1
 
 .PHONY: clean
 clean:
@@ -47,15 +47,15 @@ clean:
 dev.tfrc:
 	echo 'provider_installation {' >> dev.tfrc
 	echo '  dev_overrides {' >> dev.tfrc
-	echo '    "form3tech-oss/cortex" = "$(CURDIR)"' >> dev.tfrc
+	echo '    "rveznaver/cortex" = "$(CURDIR)"' >> dev.tfrc
 	echo '  }' >> dev.tfrc
 	echo '  direct {}' >> dev.tfrc
 	echo '}' >> dev.tfrc
 
 .PHONY: cortex-up
 cortex-up:
-	docker-compose up -d
+	docker compose up -d
 
 .PHONY: cortex-down
 cortex-down:
-	docker-compose down
+	docker compose down
