@@ -31,7 +31,7 @@ var (
 func main() {
 	plugin.Serve(&plugin.ServeOpts{
 		ProviderFunc: func() *schema.Provider {
-			return cortex.Provider()
+			return cortex.Provider(version)
 		},
 	})
 }

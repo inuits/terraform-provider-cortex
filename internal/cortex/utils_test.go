@@ -83,7 +83,11 @@ rules:
 		newValue         string
 		expectedSuppress bool
 	}{
-		{"boolean vs string equivalent", `some_bool: true`, `some_bool: "true"`, true},
+		{"boolean vs string equivalent", "name: g\nrules:\n- record: r\n  expr: x\n  labels:\n    b: true", "name: g\nrules:\n- record: r\n  expr: x\n  labels:\n    b: \"true\"", true},
+		{"duration notation", "name: g\nrules:\n- alert: a\n  expr: x\n  for: 60m", "name: g\nrules:\n- alert: a\n  expr: x\n  for: 1h", true},
+		// Content without a name is rejected by validation; it must never
+		// hide a change (the old comparison treated it as an empty group).
+		{"invalid content is not suppressed", `some_bool: true`, `some_other: false`, false},
 		{"RuleGroup with boolean as boolean vs RuleGroup with boolean as string", ruleGroupYAMLWithBooleanAsBoolean, ruleGroupYAMLWithBooleanAsString, true},
 	}
 

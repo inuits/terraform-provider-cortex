@@ -1,29 +1,29 @@
 package cortex
 
 import (
-    "os"
-    "testing"
+	"os"
+	"testing"
 
-    "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 var (
-    testAccProviderFactories map[string]func() (*schema.Provider, error)
+	testAccProviderFactories map[string]func() (*schema.Provider, error)
 )
 
 func cortexProvider() (*schema.Provider, error) {
-    err := os.Setenv(EnvCortexAddress, "http://127.0.0.1:8080")
-    if err != nil {
-        return nil, err
-    }
+	err := os.Setenv(EnvCortexAddress, testCortexAddress)
+	if err != nil {
+		return nil, err
+	}
 
-    return Provider(), nil
+	return Provider("test"), nil
 }
 
 func TestMain(m *testing.M) {
-    testAccProviderFactories = map[string]func() (*schema.Provider, error){
-        "cortex": cortexProvider,
-    }
+	testAccProviderFactories = map[string]func() (*schema.Provider, error){
+		"cortex": cortexProvider,
+	}
 
-    os.Exit(m.Run())
+	os.Exit(m.Run())
 }
