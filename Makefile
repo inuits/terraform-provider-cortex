@@ -1,5 +1,5 @@
 HOSTNAME=registry.terraform.io
-NAMESPACE=rveznaver
+NAMESPACE=inuits
 NAME=cortex
 BINARY=terraform-provider-${NAME}
 VERSION=0.0.7
@@ -47,7 +47,7 @@ clean:
 dev.tfrc:
 	echo 'provider_installation {' >> dev.tfrc
 	echo '  dev_overrides {' >> dev.tfrc
-	echo '    "rveznaver/cortex" = "$(CURDIR)"' >> dev.tfrc
+	echo '    "inuits/cortex" = "$(CURDIR)"' >> dev.tfrc
 	echo '  }' >> dev.tfrc
 	echo '  direct {}' >> dev.tfrc
 	echo '}' >> dev.tfrc

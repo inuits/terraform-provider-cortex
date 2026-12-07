@@ -2,7 +2,7 @@ terraform {
   required_providers {
     cortex = {
       version = "0.0.7"
-      source  = "rveznaver/cortex"
+      source  = "inuits/cortex"
     }
   }
 }
