@@ -2,8 +2,11 @@ package cortex
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 
+	"github.com/grafana/cortex-tools/pkg/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -18,7 +21,7 @@ func resourceAlertmanager() *schema.Resource {
 		DeleteContext: resourceAlertsDelete,
 		Schema: map[string]*schema.Schema{
 			"tenant_id": &schema.Schema{
-				Description: "Tenant ID, passed as X-Org-ScopeID HTTP header. If empty, the provider tenant ID is used.",
+				Description: "Tenant ID, passed as X-Scope-OrgID HTTP header. If empty, the provider tenant ID is used.",
 				Type:        schema.TypeString,
 				Optional:    true,
 				ForceNew:    true,
@@ -70,12 +73,12 @@ func resourceAlertsCreate(ctx context.Context, d *schema.ResourceData, m interfa
 		}
 	}
 
-	client, err := c(tenantID)
+	cli, err := c(tenantID)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 
-	err = client.CreateAlertmanagerConfig(ctx, config, templates)
+	err = cli.CreateAlertmanagerConfig(ctx, config, templates)
 	if err != nil {
 		return diag.FromErr(err)
 	}
@@ -96,13 +99,13 @@ func resourceAlertsDelete(ctx context.Context, d *schema.ResourceData, m interfa
 		tenantID = data.(string)
 	}
 
-	client, err := c(tenantID)
+	cli, err := c(tenantID)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 
-	err = client.DeleteAlermanagerConfig(ctx)
-	if err != nil {
+	err = cli.DeleteAlermanagerConfig(ctx)
+	if err != nil && !errors.Is(err, client.ErrResourceNotFound) {
 		return diag.FromErr(err)
 	}
 
@@ -122,12 +125,17 @@ func resourceAlertsRead(ctx context.Context, d *schema.ResourceData, m interface
 		tenantID = data.(string)
 	}
 
-	client, err := c(tenantID)
+	cli, err := c(tenantID)
 	if err != nil {
 		return diag.FromErr(err)
 	}
 
-	config, templates, err := client.GetAlertmanagerConfig(ctx)
+	config, templates, err := cli.GetAlertmanagerConfig(ctx)
+	if errors.Is(err, client.ErrResourceNotFound) {
+		log.Printf("[WARN] alertmanager config for tenant %q not found, removing from state", tenantID)
+		d.SetId("")
+		return diags
+	}
 	if err != nil {
 		return diag.FromErr(err)
 	}
