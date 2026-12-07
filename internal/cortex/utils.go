@@ -1,11 +1,11 @@
 package cortex
 
 import (
-	"github.com/grafana/cortex-tools/pkg/rules"
-	"github.com/grafana/cortex-tools/pkg/rules/rwrulefmt"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"gopkg.in/yaml.v3"
 	"log"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/inuits/terraform-provider-cortex/internal/cortexapi"
+	"gopkg.in/yaml.v3"
 )
 
 func formatYAML(input string) (string, error) {
@@ -41,24 +41,21 @@ func suppressYAMLDiff(_, old, new string, _ *schema.ResourceData) bool {
 	return olds == news
 }
 
+// suppressRuleGroupDiff hides differences Cortex does not care about, such as
+// formatting, quoting and duration notation.
 func suppressRuleGroupDiff(_, old, new string, _ *schema.ResourceData) bool {
-	log.Println("[DEBUG] DiffSuppressFunc")
-	oldRG := rwrulefmt.RuleGroup{}
-	err := yaml.Unmarshal([]byte(old), &oldRG)
-	if err != nil {
-		log.Printf("[DEBUG] Error parsing old:\n\t%s\n", err)
-		log.Printf("[DEBUG] Old value\n%s\n", old)
+	if old == new {
+		return true
 	}
-	newRG := rwrulefmt.RuleGroup{}
-	err = yaml.Unmarshal([]byte(new), &newRG)
+	oldRG, err := cortexapi.ParseRuleGroup(old)
 	if err != nil {
-		log.Printf("[DEBUG] Error parsing new:\n\t%s\n", err)
-		log.Printf("[DEBUG] New value\n%s\n", new)
-	}
-	err = rules.CompareGroups(oldRG, newRG)
-	if err != nil {
-		log.Printf("[DEBUG] Diff error:\n\t%s\n", err.Error())
+		log.Printf("[DEBUG] cannot parse old rule group: %s\n%s", err, old)
 		return false
 	}
-	return true
+	newRG, err := cortexapi.ParseRuleGroup(new)
+	if err != nil {
+		log.Printf("[DEBUG] cannot parse new rule group: %s\n%s", err, new)
+		return false
+	}
+	return cortexapi.EqualRuleGroups(oldRG, newRG)
 }
