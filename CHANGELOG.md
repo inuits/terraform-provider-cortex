@@ -1,3 +1,13 @@
+# Unreleased
+
+- Import support for `cortex_rules` (`<group name>/<namespace>/<tenant ID>`) and `cortex_alertmanager` (`alertmanager<tenant ID>`).
+- Requests to Cortex are retried at most 3 times on network errors and HTTP 429/500/502/503/504, with exponential backoff and `Retry-After` support.
+- Debug mode: start the provider with `-debug` to attach a debugger such as Delve.
+- `grafana/cortex-tools` (archived) replaced by a small built-in HTTP client: 117 instead of 728 Go modules, no more `replace` directives in go.mod.
+- `cortex_rules`: `content` is checked at plan time and must contain a `name`. It is sent to Cortex unchanged, so fields such as `query_offset` are no longer dropped.
+- `cortex_rules`: changes to `limit`, `query_offset` and `keep_firing_for` are now detected; durations are compared by value (`60m` equals `1h`).
+- Requests send a `terraform-provider-cortex/<version>` User-Agent.
+
 # v1.0.0 - 2026-12-07
 
 - Provider is published again as `inuits/cortex`; Go module path is `github.com/inuits/terraform-provider-cortex`.

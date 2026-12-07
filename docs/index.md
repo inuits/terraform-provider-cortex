@@ -24,6 +24,6 @@ provider "cortex" {
 
 ### Optional
 
-- **address** (String) Address of the Cortex cluster
-- **api_key** (String, Sensitive) API key, used as basic auth password.
-- **tenant_id** (String) Tenant ID, passed as X-Scope-OrgID HTTP header.
+- `address` (String) Address of the Cortex cluster. Can also be set with the `CORTEX_ADDRESS` environment variable.
+- `api_key` (String, Sensitive) API key, used as basic auth password. Can also be set with the `CORTEX_API_KEY` environment variable.
+- `tenant_id` (String) Tenant ID, passed as X-Scope-OrgID HTTP header. Can also be set with the `CORTEX_TENANT_ID` environment variable.

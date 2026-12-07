@@ -51,3 +51,27 @@ Remove local Terraform state:
 ```shell
 make clean
 ```
+
+## Debugging
+
+Start the provider in debug mode, for example under [Delve](https://github.com/go-delve/delve):
+```shell
+dlv debug . -- -debug
+# or without a debugger:
+go run . -debug
+```
+
+The provider prints a `TF_REATTACH_PROVIDERS=...` line. Export it in another shell and run Terraform there; Terraform then
+uses the running provider instead of starting its own:
+```shell
+export TF_REATTACH_PROVIDERS='{"registry.terraform.io/inuits/cortex":{...}}'
+terraform plan
+```
+
+Set `TF_LOG=DEBUG` to see every request to Cortex, including retries.
+
+## Retries
+
+Requests that fail with a network error or with HTTP 429, 500, 502, 503 or 504 are retried at most 3 times, waiting 1, 2
+and 4 seconds (or as long as the `Retry-After` header asks, up to 30 seconds). Other errors, such as 400 for invalid
+rules, fail immediately.
